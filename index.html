@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f0eb">
+<title>Таблетница — дневник приёмов</title>
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Таблетница">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wine:#421d24; --violet:#714cb6; --lilac:#d4c7ff; --lagoon:#0c4243;
+  --parchment:#f2f0eb; --mist:#e3e3e2; --ink:#292827; --stone:#666666; --paper:#ffffff;
+  --r8:8px; --r12:12px; --r16:16px; --pill:999px;
+  --font:'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font); font-weight:460; font-size:16px; line-height:1.45;
+  color:var(--ink); background:var(--parchment);
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; font-optical-sizing:auto;
+}
+button{font-family:inherit}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--ink); outline-offset:2px; border-radius:4px}
+
+/* header */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(242,240,235,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+.topbar.scrolled{border-bottom-color:var(--mist)}
+.topbar-inner{max-width:1080px;margin:0 auto;height:60px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:540;letter-spacing:-.01em}
+.brand-mark{width:11px;height:11px;border-radius:3px;background:var(--wine);display:inline-block;transform:rotate(45deg)}
+
+.page{max-width:1080px;margin:0 auto;padding:0 20px 72px}
+.intro{padding:30px 0 22px}
+.intro h1{margin:0;font-size:30px;font-weight:460;letter-spacing:-.024em;line-height:1.1}
+.intro-sub{margin:8px 0 0;color:var(--stone);font-size:14.5px;line-height:1.5;max-width:520px}
+
+.layout{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:900px){
+  .layout{grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+  .col-left{position:sticky;top:80px}
+}
+.col-left,.col-right{min-width:0}
+.col-right{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--paper);border:1px solid var(--mist);border-radius:var(--r16);padding:16px}
+.form-card,.entries-card{scroll-margin-top:76px}
+
+/* form */
+.form-card{display:flex;flex-direction:column;gap:14px}
+.form-card.editing{box-shadow:rgb(113,76,182) 0 0 0 1px inset}
+.form-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-title{margin:0;font-size:19px;font-weight:540;letter-spacing:-.008em;line-height:1.3}
+.edit-flag{font-size:12.5px;color:var(--stone);white-space:nowrap}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field-label{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--stone)}
+input[type=date],input[type=time],textarea,.select-btn,.text-input{
+  font-family:inherit;font-weight:460;font-size:16px;line-height:1.3;color:var(--ink);
+  background:var(--parchment);border:1px solid var(--mist);border-radius:var(--r12);
+  padding:11px 12px;width:100%;min-width:0;outline:none;
+  transition:border-color .15s,background .15s;
+}
+input[type=date]:focus,input[type=time]:focus,textarea:focus,.text-input:focus{border-color:var(--ink);background:var(--paper)}
+textarea{resize:vertical;min-height:76px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.select-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
+.select-btn:hover{border-color:var(--ink)}
+.select-value{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.select-value .sel-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.select-placeholder{color:var(--stone)}
+.chev{color:var(--stone);flex:none;transition:transform .15s}
+.select-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.emoji-chip{width:28px;height:28px;border-radius:8px;background:var(--parchment);display:inline-grid;place-items:center;font-size:15px;line-height:1;flex:none}
+.select-btn .emoji-chip{background:var(--paper)}
+
+/* dropdown */
+#prepField{position:relative}
+.dropdown{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:50;background:var(--paper);border:1px solid rgba(41,40,39,.16);border-radius:var(--r16);padding:8px}
+.modal .dropdown{position:static;margin-top:6px}
+.modal .dropdown-list{max-height:190px}
+.dropdown-search{display:flex;align-items:center;gap:8px;background:var(--parchment);border:1px solid var(--mist);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.dropdown-search:focus-within{border-color:var(--ink)}
+.dropdown-search svg{color:var(--stone);flex:none}
+.dropdown-search input{border:0;background:transparent;padding:0;font-family:inherit;font-size:15px;font-weight:460;color:var(--ink);border-radius:0;width:100%;outline:none}
+.dropdown-list{max-height:230px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.dd-row{display:flex;align-items:center;gap:2px}
+.dd-item{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:10px;padding:7px 8px;font-family:inherit;font-weight:460;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
+.dd-item:hover{background:var(--parchment)}
+.dd-item.selected{background:var(--lilac)}
+.dd-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-check{flex:none;color:var(--ink)}
+.dd-edit{width:30px;height:30px;font-size:13px}
+.dd-edit:hover{background:var(--parchment);color:var(--ink)}
+.dd-empty{padding:10px 8px;font-size:14px;color:var(--stone)}
+.dd-sep{height:1px;background:var(--mist);margin:6px 4px}
+.dd-add{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;border-radius:10px;padding:9px 8px;font-family:inherit;font-size:14.5px;font-weight:540;color:var(--ink);cursor:pointer;text-align:left}
+.dd-add:hover{background:var(--parchment)}
+
+/* buttons */
+.btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border:0;border-radius:var(--r16);background:var(--wine);color:#fff;font-family:inherit;font-weight:460;font-size:16px;letter-spacing:.01em;cursor:pointer;transition:background .15s}
+.btn-primary:hover{background:#34161c}
+.btn-primary:active{background:#2a1217}
+.link-btn{border:0;background:none;padding:0;font-family:inherit;font-size:inherit;font-weight:inherit;color:var(--violet);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:2px;transition:text-decoration-color .2s}
+.link-btn:hover{text-decoration-color:var(--violet)}
+.ghost-btn{border:0;background:transparent;font-family:inherit;font-weight:460;font-size:14px;color:var(--ink);padding:7px 10px;border-radius:8px;cursor:pointer;transition:background .15s}
+.ghost-btn:hover{background:rgba(41,40,39,.07)}
+.ghost-btn.small{font-size:13px;padding:5px 9px}
+.ghost-btn.danger{color:var(--wine)}
+.btn-lilac{border:1px solid var(--ink);background:var(--lilac);color:var(--ink);font-family:inherit;font-weight:540;font-size:14px;padding:8px 14px;border-radius:8px;cursor:pointer;transition:filter .15s}
+.btn-lilac:hover{filter:brightness(.96)}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:10px;color:var(--ink);cursor:pointer;padding:0}
+.icon-btn:hover{background:var(--parchment)}
+
+/* calendar */
+.cal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cal-title{margin:0;font-size:26px;font-weight:460;letter-spacing:-.02em;line-height:1.15}
+.cal-stats{font-size:12.5px;color:var(--stone);margin-top:4px;font-variant-numeric:tabular-nums}
+.cal-nav{display:flex;align-items:center;gap:2px;flex:none}
+.filter-wrap{margin:12px -4px 8px;overflow-x:auto;scrollbar-width:none}
+.filter-wrap::-webkit-scrollbar{display:none}
+.filter-chips{display:flex;gap:6px;padding:0 4px;width:max-content}
+.chip-filter{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--mist);background:var(--paper);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:460;padding:6px 12px;border-radius:var(--pill);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.chip-filter:hover{border-color:var(--ink)}
+.chip-filter.active{background:var(--lilac);border-color:var(--lilac);font-weight:540}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);margin-top:4px}
+.cal-dow span{text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--stone);text-transform:uppercase;padding:6px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:2px}
+.cal-day{height:54px;border:1px solid transparent;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 2px 4px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.cal-day:hover{background:var(--parchment)}
+.cal-day.empty{visibility:hidden;pointer-events:none}
+.cal-day .dnum{font-size:14px;font-weight:460;line-height:1;font-variant-numeric:tabular-nums}
+.cal-day.has .dnum{font-weight:540}
+.cal-day.today{border-color:var(--ink)}
+.cal-day.selected{background:var(--lilac)}
+.marks{display:flex;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1;min-height:12px;overflow:hidden;white-space:nowrap}
+.marks .more{font-size:9px;color:var(--stone);font-weight:600}
+
+/* entries */
+.entries-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.entries-title{margin:0;font-size:22px;font-weight:460;letter-spacing:-.018em;line-height:1.15}
+.entries-sub{font-size:12.5px;color:var(--stone);margin-top:3px;font-variant-numeric:tabular-nums}
+.search-box{display:flex;align-items:center;gap:6px;background:var(--parchment);border:1px solid var(--mist);border-radius:var(--pill);padding:7px 12px;flex:0 1 220px;min-width:150px}
+.search-box:focus-within{border-color:var(--ink);background:var(--paper)}
+.search-box svg{color:var(--stone);flex:none}
+.search-box input{border:0;background:transparent;padding:0;font-family:inherit;font-size:14px;font-weight:460;color:var(--ink);width:100%;outline:none}
+.entry-row{display:flex;align-items:flex-start;gap:12px;padding:11px 6px;margin:0 -6px;border-radius:12px;cursor:pointer}
+.entry-row:hover{background:var(--parchment)}
+.entry-row + .entry-row{border-top:1px solid #efede8}
+.entry-emoji{width:34px;height:34px;font-size:17px;border-radius:10px}
+.entry-main{flex:1;min-width:0}
+.entry-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.entry-name{font-weight:540;font-size:15.5px;letter-spacing:-.005em}
+.entry-time{font-size:13px;color:var(--stone);font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+.entry-note{margin-top:3px;font-size:14px;line-height:1.5;color:var(--stone);white-space:pre-wrap;overflow-wrap:anywhere}
+.entry-del{width:30px;height:30px;color:var(--stone);margin-top:2px;flex:none}
+.entry-del:hover{background:var(--parchment);color:var(--ink)}
+.empty-entries{padding:16px 0 6px;color:var(--stone);font-size:14.5px;line-height:1.55}
+
+.page-foot{margin-top:28px;font-size:12.5px;color:var(--stone);line-height:1.6}
+.page-foot .link-btn{font-size:12.5px}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(41,40,39,.45);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+@media (min-width:560px){.modal-backdrop{align-items:center}}
+.modal{width:100%;max-width:440px;background:var(--paper);border:1px solid var(--mist);border-radius:20px;padding:20px;max-height:90vh;overflow:auto}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.modal-title{margin:0;font-size:22px;font-weight:460;letter-spacing:-.014em;line-height:1.2}
+.modal-text{margin:0;color:var(--stone);font-size:14.5px;line-height:1.55}
+.modal-note{margin:12px 0 0;color:var(--stone);font-size:12.5px;line-height:1.5}
+.modal-actions{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.form{display:flex;flex-direction:column;gap:14px}
+.day-list{display:flex;flex-direction:column;margin-bottom:2px}
+.day-entry{display:flex;align-items:flex-start;gap:10px;padding:9px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
+.day-entry:hover{background:var(--parchment)}
+.day-entry + .day-entry{border-top:1px solid #efede8}
+.day-entry.editing{background:var(--lilac)}
+.day-entry .entry-emoji{width:30px;height:30px;font-size:15px;border-radius:8px}
+.day-entry .entry-name{font-size:14.5px}
+.day-entry .entry-note{font-size:13px;margin-top:2px}
+.day-entry .entry-del{width:28px;height:28px;margin-top:0}
+.day-sep{height:1px;background:var(--mist);margin:4px 0 14px}
+body.modal-open .toast{top:16px;bottom:auto}
+.data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emoji-opt{aspect-ratio:1;border:1px solid var(--mist);background:var(--paper);border-radius:10px;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0;font-family:inherit}
+.emoji-opt:hover{background:var(--parchment)}
+.emoji-opt.sel{background:var(--lilac);border-color:var(--lilac)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;border-radius:var(--pill);padding:10px 18px;font-size:14px;white-space:nowrap;max-width:calc(100vw - 24px)}
+.toast-action{border:0;background:transparent;color:var(--lilac);font-family:inherit;font-size:14px;font-weight:540;cursor:pointer;padding:0}
+
+@media (max-width:560px){
+  .topbar-inner{padding:0 16px}
+  .page{padding:0 16px 60px}
+  .intro{padding:22px 0 18px}
+  .intro h1{font-size:26px}
+  .card{padding:14px}
+  .cal-title{font-size:22px}
+  .entries-title{font-size:20px}
+  .cal-day{height:46px;padding:5px 2px 3px}
+  .cal-grid{gap:3px}
+  .search-box{flex:1 1 100%;max-width:none}
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Таблетница</div>
+    <button type="button" class="ghost-btn" data-act="open-data">Данные</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <h1>Дневник приёмов</h1>
+    <p class="intro-sub">Просто журнал: что приняли и когда. Выберите препарат, укажите время — и всё. Без расписаний и напоминаний.</p>
+  </div>
+
+  <div class="layout">
+    <section class="col-left">
+      <form class="card form-card" id="entryForm" autocomplete="off" novalidate>
+        <div class="form-head">
+          <h2 class="card-title">Новая запись</h2>
+          <span class="edit-flag" id="editFlag" hidden>редактируется · <button type="button" class="link-btn" id="cancelEditBtn">отмена</button></span>
+        </div>
+
+        <div class="field" id="prepField">
+          <span class="field-label">Препарат</span>
+          <button type="button" class="select-btn" id="prepSelectBtn" data-act="toggle-prep" aria-haspopup="listbox" aria-expanded="false">
+            <span class="select-value" id="prepSelected"></span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown" id="prepDropdown" hidden>
+            <div class="dropdown-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+              <input type="text" id="prepSearch" placeholder="Найти или добавить…" autocomplete="off" aria-label="Поиск препарата">
+            </div>
+            <div class="dropdown-list" id="prepList" role="listbox" aria-label="Препараты"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">Дата</span>
+            <input type="date" id="fDate">
+          </label>
+          <label class="field">
+            <span class="field-label">Время</span>
+            <input type="time" id="fTime">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Примечание</span>
+          <textarea id="fNote" rows="3" maxlength="600" placeholder="Самочувствие, результат, на какую руку…"></textarea>
+        </label>
+
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span id="submitLabel">Записать</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <section class="col-right">
+      <div class="card cal-card" id="calCard">
+        <div class="cal-head">
+          <div>
+            <h2 class="cal-title" id="calTitle"></h2>
+            <div class="cal-stats" id="calStats"></div>
+          </div>
+          <div class="cal-nav">
+            <button type="button" class="ghost-btn small" id="goTodayBtn" data-act="go-today" hidden>Сегодня</button>
+            <button type="button" class="icon-btn" data-act="prev-month" aria-label="Предыдущий месяц">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" data-act="next-month" aria-label="Следующий месяц">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="filter-wrap" id="filterWrap" hidden><div class="filter-chips" id="filterChips"></div></div>
+        <div class="cal-dow" aria-hidden="true"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="card entries-card" id="entriesCard">
+        <div class="entries-head">
+          <div>
+            <h2 class="entries-title" id="entriesTitle"></h2>
+            <div class="entries-sub" id="entriesSub"></div>
+          </div>
+          <label class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <input type="text" id="searchInput" placeholder="Поиск по заметкам" autocomplete="off" aria-label="Поиск по заметкам">
+          </label>
+        </div>
+        <div id="entriesList"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="page-foot">
+    Данные хранятся только в этом браузере. <button type="button" class="link-btn" data-act="open-data">Экспорт и резервная копия</button>
+  </footer>
+</main>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <button type="button" class="icon-btn" id="modalClose" aria-label="Закрыть">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden>
+  <span id="toastMsg"></span>
+  <button type="button" class="toast-action" id="toastAction" hidden></button>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+const LS_KEY = 'tabletnitsa.v2';
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const EMOJIS = ['💊','🧴','💧','🌿','💉','🩹','🍊','☀️','🌙','🧪','🩺','🫧'];
+
+const SVG_SEARCH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
+const SVG_CHECK = '<svg class="dd-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const SVG_PENCIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const SVG_PLUS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const SVG_X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+const pad2 = n => String(n).padStart(2, '0');
+function dstr(d){ return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function todayStr(){ return dstr(new Date()); }
+function parseDate(s){ const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function addDays(s, n){ const d = parseDate(s); d.setDate(d.getDate() + n); return dstr(d); }
+function hhmm(d = new Date()){ return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function fmtDayMonth(s){ return parseDate(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); }
+function fmtShort(s){ return parseDate(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); }
+function plural(n, one, few, many){
+  const n10 = n % 10, n100 = n % 100;
+  if(n10 === 1 && n100 !== 11) return one;
+  if(n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+  return many;
+}
+function isMobileView(){
+  return typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 899px)').matches : false;
+}
+function scrollToEl(el){
+  if(!el) return;
+  try{ if(typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){}
+}
+
+function defaultState(){ return { preps: [], entries: [] }; }
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.preps) && Array.isArray(s.entries)) return s;
+    }
+  }catch(e){}
+  return defaultState();
+}
+let state = loadState();
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+const findPrep = id => state.preps.find(p => p.id === id);
+
+const ui = { viewY: 0, viewM: 0, selectedDate: '', filter: 'all', editingId: null, selectedPrepId: null };
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function showToast(msg, action){
+  const t = $('#toast'), b = $('#toastAction');
+  $('#toastMsg').textContent = msg;
+  if(action){
+    b.hidden = false;
+    b.textContent = action.label;
+    b.onclick = () => { hideToast(); action.fn(); };
+  } else {
+    b.hidden = true;
+    b.onclick = null;
+  }
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 6000 : 2000);
+}
+function hideToast(){ $('#toast').hidden = true; clearTimeout(toastTimer); }
+
+/* ---------- modal ---------- */
+function openModal(title, bodyHtml){
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHtml;
+  $('#modalBackdrop').hidden = false;
+  document.body.classList.add('modal-open');
+}
+let dayModalRefresh = null;
+function closeModal(){
+  $('#modalBackdrop').hidden = true;
+  $('#modalBody').innerHTML = '';
+  dayModalRefresh = null;
+  document.body.classList.remove('modal-open');
+}
+
+/* ---------- препараты ---------- */
+function prepsByRecent(){
+  const last = {};
+  state.entries.forEach(e => {
+    const k = e.date + ' ' + e.time;
+    if(!last[e.prepId] || k > last[e.prepId]) last[e.prepId] = k;
+  });
+  return [...state.preps].sort((a, b) => {
+    const la = last[a.id], lb = last[b.id];
+    if(la && lb) return lb.localeCompare(la);
+    if(la) return -1;
+    if(lb) return 1;
+    return a.name.localeCompare(b.name, 'ru');
+  });
+}
+
+function renderPrepSelect(){
+  const box = $('#prepSelected');
+  const p = findPrep(ui.selectedPrepId);
+  if(p) box.innerHTML = `<span class="emoji-chip">${esc(p.emoji)}</span><span class="sel-name">${esc(p.name)}</span>`;
+  else box.innerHTML = '<span class="select-placeholder">Выберите препарат</span>';
+}
+
+function renderPrepList(){
+  const q = ($('#prepSearch').value || '').trim();
+  const ql = q.toLowerCase();
+  const list = prepsByRecent().filter(p => !ql || p.name.toLowerCase().includes(ql));
+  let html = '';
+  if(!list.length){
+    html += `<div class="dd-empty">${state.preps.length ? 'Ничего не нашлось' : 'Пока нет препаратов'}</div>`;
+  } else {
+    html += list.map(p => {
+      const sel = p.id === ui.selectedPrepId;
+      return `<div class="dd-row">
+        <button type="button" class="dd-item ${sel ? 'selected' : ''}" data-act="pick-prep" data-id="${p.id}" role="option" aria-selected="${sel}">
+          <span class="emoji-chip">${esc(p.emoji)}</span>
+          <span class="dd-name">${esc(p.name)}</span>
+          ${sel ? SVG_CHECK : ''}
+        </button>
+        <button type="button" class="icon-btn dd-edit" data-act="edit-prep" data-id="${p.id}" title="Изменить препарат" aria-label="Изменить препарат ${esc(p.name)}">${SVG_PENCIL}</button>
+      </div>`;
+    }).join('');
+  }
+  const exact = ql && state.preps.some(p => p.name.toLowerCase() === ql);
+  if(q && !exact){
+    html += `<div class="dd-sep"></div><button type="button" class="dd-add" data-act="new-prep" data-name="${esc(q)}">${SVG_PLUS}<span>Добавить «${esc(q)}»</span></button>`;
+  } else if(!q){
+    html += `<div class="dd-sep"></div><button type="button" class="dd-add" data-act="new-prep">${SVG_PLUS}<span>Новый препарат</span></button>`;
+  }
+  $('#prepList').innerHTML = html;
+}
+
+function openDropdown(){
+  $('#prepDropdown').hidden = false;
+  $('#prepSelectBtn').setAttribute('aria-expanded', 'true');
+  $('#prepSearch').value = '';
+  renderPrepList();
+  setTimeout(() => { const s = $('#prepSearch'); if(s) s.focus(); }, 30);
+}
+function closeDropdown(){
+  const dd = $('#prepDropdown');
+  if(!dd || dd.hidden) return;
+  dd.hidden = true;
+  $('#prepSelectBtn').setAttribute('aria-expanded', 'false');
+}
+
+function autoEmoji(){
+  const used = new Set(state.preps.map(p => p.emoji));
+  return EMOJIS.find(e => !used.has(e)) || EMOJIS[state.preps.length % EMOJIS.length];
+}
+
+function openPrepModal(opts = {}){
+  closeDropdown();
+  const editing = opts.id ? findPrep(opts.id) : null;
+  const nameVal = editing ? editing.name : (opts.name || '');
+  const emojiVal = editing ? editing.emoji : autoEmoji();
+  openModal(editing ? 'Изменить препарат' : 'Новый препарат', `
+    <form id="prepForm" class="form" autocomplete="off">
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input class="text-input" id="prepName" value="${esc(nameVal)}" maxlength="60" placeholder="Например, Гормональная мазь">
+      </label>
+      <div class="field">
+        <span class="field-label">Значок</span>
+        <div class="emoji-grid" id="emojiGrid">
+          ${EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === emojiVal ? 'sel' : ''}" data-emoji="${e}" aria-label="Значок ${e}">${e}</button>`).join('')}
+        </div>
+      </div>
+      <div class="modal-actions">
+        ${editing ? '<button type="button" class="ghost-btn danger" id="delPrepBtn">Удалить</button>' : ''}
+        <span style="flex:1"></span>
+        <button type="button" class="ghost-btn" id="cancelPrepBtn">Отмена</button>
+        <button type="submit" class="btn-lilac">${editing ? 'Сохранить' : 'Добавить'}</button>
+      </div>
+    </form>
+  `);
+
+  let chosen = emojiVal;
+  const grid = $('#emojiGrid');
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('.emoji-opt');
+    if(!b) return;
+    chosen = b.dataset.emoji;
+    grid.querySelectorAll('.emoji-opt').forEach(x => x.classList.toggle('sel', x === b));
+  });
+
+  const nameEl = $('#prepName');
+  setTimeout(() => { if(nameEl) { nameEl.focus(); nameEl.select(); } }, 40);
+  $('#cancelPrepBtn').addEventListener('click', closeModal);
+
+  const delBtn = $('#delPrepBtn');
+  if(delBtn) delBtn.addEventListener('click', () => {
+    const cnt = state.entries.filter(e => e.prepId === editing.id).length;
+    const msg = cnt
+      ? `Удалить препарат «${editing.name}» и все его записи (${cnt})?`
+      : `Удалить препарат «${editing.name}»?`;
+    if(!confirm(msg)) return;
+    state.preps = state.preps.filter(p => p.id !== editing.id);
+    state.entries = state.entries.filter(e => e.prepId !== editing.id);
+    if(ui.selectedPrepId === editing.id) ui.selectedPrepId = state.preps.length ? prepsByRecent()[0].id : null;
+    if(ui.filter === editing.id) ui.filter = 'all';
+    if(ui.editingId && !state.entries.some(e => e.id === ui.editingId)) ui.editingId = null;
+    save(); closeModal(); renderAll();
+    showToast('Препарат удалён');
+  });
+
+  $('#prepForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = nameEl.value.trim();
+    if(!name){ nameEl.focus(); return; }
+    const dup = state.preps.find(p => p.id !== (editing ? editing.id : '') && p.name.toLowerCase() === name.toLowerCase());
+    if(dup){ showToast('Такой препарат уже есть'); nameEl.focus(); return; }
+    if(editing){
+      editing.name = name;
+      editing.emoji = chosen;
+    } else {
+      const p = { id: uid(), name, emoji: chosen };
+      state.preps.push(p);
+      ui.selectedPrepId = p.id;
+    }
+    save(); closeModal(); renderAll();
+    showToast(editing ? 'Сохранено' : 'Препарат добавлен');
+  });
+}
+
+/* ---------- форма записи ---------- */
+function updateEditUI(){
+  const editing = !!ui.editingId;
+  $('#editFlag').hidden = !editing;
+  $('#submitLabel').textContent = editing ? 'Сохранить' : 'Записать';
+  $('#entryForm').classList.toggle('editing', editing);
+}
+function resetForm(){
+  ui.editingId = null;
+  $('#fDate').value = todayStr();
+  $('#fTime').value = hhmm();
+  $('#fNote').value = '';
+  updateEditUI();
+  renderPrepSelect();
+}
+function startEdit(id){
+  const e = state.entries.find(x => x.id === id);
+  if(!e) return;
+  const p = findPrep(e.prepId);
+  if(!p){ showToast('Препарат не найден'); return; }
+  ui.editingId = id;
+  ui.selectedPrepId = p.id;
+  $('#fDate').value = e.date;
+  $('#fTime').value = e.time;
+  $('#fNote').value = e.note || '';
+  updateEditUI();
+  renderPrepSelect();
+  if(isMobileView()) scrollToEl($('#entryForm'));
+}
+function cancelEdit(){ resetForm(); }
+
+function handleSave(e){
+  e.preventDefault();
+  const p = findPrep(ui.selectedPrepId);
+  if(!p){ openDropdown(); showToast('Сначала выберите препарат'); return; }
+  const date = $('#fDate').value || todayStr();
+  const time = $('#fTime').value || hhmm();
+  const note = $('#fNote').value.trim();
+  const wasEditing = !!ui.editingId;
+  if(wasEditing){
+    const en = state.entries.find(x => x.id === ui.editingId);
+    if(en) Object.assign(en, { prepId: p.id, date, time, note });
+    ui.editingId = null;
+  } else {
+    state.entries.push({ id: uid(), prepId: p.id, date, time, note, createdAt: Date.now() });
+  }
+  save();
+  ui.selectedDate = date;
+  const d = parseDate(date);
+  ui.viewY = d.getFullYear();
+  ui.viewM = d.getMonth();
+  ui.filter = 'all';
+  $('#fNote').value = '';
+  $('#fTime').value = hhmm();
+  $('#searchInput').value = '';
+  updateEditUI();
+  renderPrepSelect();
+  renderCalendar();
+  renderEntries();
+  showToast(wasEditing ? 'Запись обновлена' : 'Записано');
+}
+
+function deleteEntry(id){
+  const idx = state.entries.findIndex(x => x.id === id);
+  if(idx < 0) return;
+  const removed = state.entries.splice(idx, 1)[0];
+  if(ui.editingId === id){
+    ui.editingId = null;
+    $('#fNote').value = '';
+    updateEditUI();
+  }
+  save(); renderAll();
+  showToast('Запись удалена', {
+    label: 'Отменить',
+    fn: () => {
+      if(!state.entries.some(x => x.id === removed.id)) state.entries.push(removed);
+      save(); renderAll();
+    }
+  });
+}
+
+/* ---------- календарь ---------- */
+function entriesOn(date, filter){
+  return state.entries.filter(e => e.date === date && (filter === 'all' || e.prepId === filter));
+}
+function streakDays(){
+  const dates = new Set(state.entries.map(e => e.date));
+  if(!dates.size) return 0;
+  let d = todayStr(), n = 0;
+  if(!dates.has(d)) d = addDays(d, -1);
+  while(dates.has(d)){ n++; d = addDays(d, -1); }
+  return n;
+}
+
+function renderCalendar(){
+  const y = ui.viewY, m = ui.viewM;
+  const prefix = `${y}-${pad2(m + 1)}`;
+  const monthAll = state.entries.filter(e => e.date.startsWith(prefix));
+  const monthFiltered = monthAll.filter(e => ui.filter === 'all' || e.prepId === ui.filter);
+  $('#calTitle').textContent = `${MONTHS[m]} ${y}`;
+
+  const n = monthFiltered.length;
+  const words = plural(n, 'запись', 'записи', 'записей');
+  let stats;
+  if(ui.filter !== 'all'){
+    const p = findPrep(ui.filter);
+    stats = `${p ? p.name : ''}: ${n} ${words} в этом месяце`;
+  } else {
+    stats = `${n} ${words} в этом месяце`;
+    const st = streakDays();
+    if(st > 0) stats += ` · ${st} ${plural(st, 'день', 'дня', 'дней')} подряд`;
+  }
+  $('#calStats').textContent = stats;
+
+  // фильтр по препаратам
+  const counts = new Map();
+  state.entries.forEach(e => counts.set(e.prepId, (counts.get(e.prepId) || 0) + 1));
+  const usedIds = [...counts.keys()].filter(id => findPrep(id));
+  if(ui.filter !== 'all' && !usedIds.includes(ui.filter)) ui.filter = 'all';
+  const wrap = $('#filterWrap');
+  if(!usedIds.length){
+    wrap.hidden = true;
+    $('#filterChips').innerHTML = '';
+  } else {
+    wrap.hidden = false;
+    const used = usedIds.map(id => ({ p: findPrep(id), c: counts.get(id) }))
+      .sort((a, b) => b.c - a.c || a.p.name.localeCompare(b.p.name, 'ru'));
+    let chips = `<button type="button" class="chip-filter ${ui.filter === 'all' ? 'active' : ''}" data-act="filter" data-id="all">Все</button>`;
+    chips += used.map(({ p }) => `<button type="button" class="chip-filter ${ui.filter === p.id ? 'active' : ''}" data-act="filter" data-id="${p.id}"><span>${esc(p.emoji)}</span><span>${esc(p.name)}</span></button>`).join('');
+    $('#filterChips').innerHTML = chips;
+  }
+
+  // отметки по дням
+  const marks = new Map();
+  monthFiltered.forEach(e => {
+    if(!marks.has(e.date)) marks.set(e.date, []);
+    const arr = marks.get(e.date);
+    if(!arr.includes(e.prepId)) arr.push(e.prepId);
+  });
+
+  const first = new Date(y, m, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const today = todayStr();
+  let html = '';
+  for(let i = 0; i < offset; i++) html += '<div class="cal-day empty" aria-hidden="true"></div>';
+  for(let d = 1; d <= daysInMonth; d++){
+    const ds = `${prefix}-${pad2(d)}`;
+    const ids = marks.get(ds) || [];
+    const shown = ids.slice(0, 3).map(id => { const p = findPrep(id); return p ? p.emoji : '💊'; }).join('');
+    const more = ids.length > 3 ? `<span class="more">+${ids.length - 3}</span>` : '';
+    const cls = ['cal-day'];
+    if(ds === today) cls.push('today');
+    if(ds === ui.selectedDate) cls.push('selected');
+    if(ids.length) cls.push('has');
+    const label = `${fmtDayMonth(ds)}${ids.length ? ', есть записи' : ''}`;
+    html += `<button type="button" class="${cls.join(' ')}" data-act="pick-day" data-date="${ds}" aria-label="${esc(label)}" aria-pressed="${ds === ui.selectedDate}"><span class="dnum">${d}</span><span class="marks">${shown}${more}</span></button>`;
+  }
+  const total = offset + daysInMonth;
+  for(let i = total; i % 7 !== 0; i++) html += '<div class="cal-day empty" aria-hidden="true"></div>';
+  $('#calGrid').innerHTML = html;
+
+  const now = new Date();
+  const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
+  $('#goTodayBtn').hidden = isCurrentMonth && ui.selectedDate === today;
+}
+
+function shiftMonth(delta){
+  let m = ui.viewM + delta, y = ui.viewY;
+  if(m < 0){ m = 11; y--; } else if(m > 11){ m = 0; y++; }
+  ui.viewM = m; ui.viewY = y;
+  renderCalendar();
+}
+
+/* ---------- список записей ---------- */
+function entryRow(e, showDate){
+  const p = findPrep(e.prepId) || { name: '—', emoji: '•' };
+  const timeLabel = showDate ? `${fmtShort(e.date)} · ${e.time}` : e.time;
+  return `<div class="entry-row" data-act="edit-entry" data-id="${e.id}" role="button" tabindex="0" title="Нажмите, чтобы изменить">
+    <span class="emoji-chip entry-emoji" aria-hidden="true">${esc(p.emoji)}</span>
+    <div class="entry-main">
+      <div class="entry-top">
+        <span class="entry-name">${esc(p.name)}</span>
+        <span class="entry-time">${esc(timeLabel)}</span>
+      </div>
+      ${e.note ? `<div class="entry-note">${esc(e.note)}</div>` : ''}
+    </div>
+    <button type="button" class="icon-btn entry-del" data-act="del-entry" data-id="${e.id}" aria-label="Удалить запись" title="Удалить">${SVG_X}</button>
+  </div>`;
+}
+
+function renderEntries(){
+  const q = ($('#searchInput').value || '').trim();
+  const listEl = $('#entriesList'), titleEl = $('#entriesTitle'), subEl = $('#entriesSub');
+  const today = todayStr();
+
+  if(q){
+    const ql = q.toLowerCase();
+    const res = state.entries.filter(e => {
+      const p = findPrep(e.prepId);
+      return (e.note || '').toLowerCase().includes(ql) || (p && p.name.toLowerCase().includes(ql));
+    }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    titleEl.textContent = 'Поиск';
+    subEl.textContent = res.length
+      ? `${res.length} ${plural(res.length, 'запись', 'записи', 'записей')} по запросу «${q}»`
+      : `Ничего не найдено по запросу «${q}»`;
+    listEl.innerHTML = res.length
+      ? res.map(e => entryRow(e, true)).join('')
+      : '<div class="empty-entries">Попробуйте другое слово — поиск идёт по примечаниям и названиям препаратов.</div>';
+    return;
+  }
+
+  const date = ui.selectedDate;
+  const list = entriesOn(date, ui.filter)
+    .sort((a, b) => a.time.localeCompare(b.time) || (a.createdAt || 0) - (b.createdAt || 0));
+  const d = parseDate(date);
+  const yearPart = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '';
+  titleEl.textContent = `${date === today ? 'Сегодня, ' : ''}${fmtDayMonth(date)}${yearPart}`;
+  const n = list.length;
+  const fp = ui.filter !== 'all' ? findPrep(ui.filter) : null;
+  subEl.textContent = n ? `${n} ${plural(n, 'запись', 'записи', 'записей')}${fp ? ' · ' + fp.name : ''}` : '';
+
+  if(!list.length){
+    if(fp){
+      listEl.innerHTML = `<div class="empty-entries">За этот день записей по фильтру «${esc(fp.name)}» нет. <button type="button" class="link-btn" data-act="filter" data-id="all">Показать все</button></div>`;
+    } else {
+      listEl.innerHTML = `<div class="empty-entries">За этот день записей нет.<div style="margin-top:10px"><button type="button" class="btn-lilac" data-act="add-for-day">＋ Записать за ${esc(fmtDayMonth(date))}</button></div></div>`;
+    }
+    return;
+  }
+  listEl.innerHTML = list.map(e => entryRow(e, false)).join('');
+}
+
+/* ---------- поп-ап записи на день ---------- */
+function openDayModal(date, entryId){
+  closeDropdown();
+  let modalDate = date;
+  let editingId = entryId || null;
+  let prepId = null;
+
+  function render(){
+    const ed = editingId ? state.entries.find(x => x.id === editingId) : null;
+    if(ed) prepId = ed.prepId;
+    const dayEntries = entriesOn(modalDate, 'all')
+      .sort((a, b) => a.time.localeCompare(b.time) || (a.createdAt || 0) - (b.createdAt || 0));
+    const today = todayStr();
+    const d = parseDate(modalDate);
+    const yearPart = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '';
+    const title = ed ? 'Изменить запись' : (modalDate === today ? `Сегодня, ${fmtDayMonth(modalDate)}` : `${fmtDayMonth(modalDate)}${yearPart}`);
+
+    const listHtml = dayEntries.length
+      ? `<div class="day-list">${dayEntries.map(e => {
+          const p = findPrep(e.prepId) || { name: '—', emoji: '•' };
+          return `<div class="day-entry ${ed && e.id === ed.id ? 'editing' : ''}" data-day-entry="${e.id}" role="button" tabindex="0" title="Изменить запись">
+            <span class="emoji-chip entry-emoji" aria-hidden="true">${esc(p.emoji)}</span>
+            <div class="entry-main">
+              <div class="entry-top"><span class="entry-name">${esc(p.name)}</span><span class="entry-time">${esc(e.time)}</span></div>
+              ${e.note ? `<div class="entry-note">${esc(e.note)}</div>` : ''}
+            </div>
+            <button type="button" class="icon-btn entry-del" data-day-del="${e.id}" aria-label="Удалить запись" title="Удалить">${SVG_X}</button>
+          </div>`;
+        }).join('')}</div><div class="day-sep"></div>`
+      : '';
+
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = `<div id="dayWrap">
+      ${listHtml}
+      <form id="dayForm" class="form" autocomplete="off" novalidate>
+        <div class="field" id="dayPrepField">
+          <span class="field-label">Препарат</span>
+          <button type="button" class="select-btn" id="dayPrepBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="select-value" id="dayPrepSelected"></span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown" id="dayPrepMenu" hidden>
+            <div class="dropdown-search">
+              ${SVG_SEARCH}
+              <input type="text" id="dayPrepSearch" placeholder="Найти или добавить…" autocomplete="off" aria-label="Поиск препарата">
+            </div>
+            <div class="dropdown-list" id="dayPrepList" role="listbox" aria-label="Препараты"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span class="field-label">Дата</span><input type="date" id="dayDate" value="${modalDate}"></label>
+          <label class="field"><span class="field-label">Время</span><input type="time" id="dayTime" value="${ed ? ed.time : hhmm()}"></label>
+        </div>
+        <label class="field"><span class="field-label">Примечание</span><textarea id="dayNote" rows="2" maxlength="600" placeholder="Самочувствие, результат, на какую руку…">${ed ? esc(ed.note || '') : ''}</textarea></label>
+        <div class="modal-actions">
+          ${ed ? '<button type="button" class="ghost-btn" id="dayCancelEdit">Отмена</button>' : ''}
+          <span style="flex:1"></span>
+          <button type="submit" class="btn-primary" style="width:auto;padding:0 24px;height:44px;flex:none">${ed ? 'Сохранить' : 'Записать'}</button>
+        </div>
+      </form>
+      ${dayEntries.length ? '<p class="modal-note">Нажмите на запись выше, чтобы изменить её.</p>' : ''}
+    </div>`;
+
+    const wrap = $('#dayWrap');
+    const btn = $('#dayPrepBtn'), sel = $('#dayPrepSelected'), menu = $('#dayPrepMenu');
+    const searchEl = $('#dayPrepSearch'), listEl = $('#dayPrepList');
+    const form = $('#dayForm');
+
+    function renderSel(){
+      const p = findPrep(prepId);
+      sel.innerHTML = p
+        ? `<span class="emoji-chip">${esc(p.emoji)}</span><span class="sel-name">${esc(p.name)}</span>`
+        : '<span class="select-placeholder">Выберите препарат</span>';
+    }
+    function renderList(){
+      const q = (searchEl.value || '').trim(), ql = q.toLowerCase();
+      const list = prepsByRecent().filter(p => !ql || p.name.toLowerCase().includes(ql));
+      let h = '';
+      if(!list.length){
+        h += `<div class="dd-empty">${state.preps.length ? 'Ничего не нашлось' : 'Пока нет препаратов'}</div>`;
+      } else {
+        h += list.map(p => {
+          const isSel = p.id === prepId;
+          return `<div class="dd-row">
+            <button type="button" class="dd-item ${isSel ? 'selected' : ''}" data-mpick="${p.id}" role="option" aria-selected="${isSel}">
+              <span class="emoji-chip">${esc(p.emoji)}</span><span class="dd-name">${esc(p.name)}</span>${isSel ? SVG_CHECK : ''}
+            </button>
+          </div>`;
+        }).join('');
+      }
+      const exact = ql && state.preps.some(p => p.name.toLowerCase() === ql);
+      if(q && !exact){
+        h += `<div class="dd-sep"></div><button type="button" class="dd-add" data-mnew="${esc(q)}">${SVG_PLUS}<span>Добавить «${esc(q)}»</span></button>`;
+      } else if(!q){
+        h += `<div class="dd-sep"></div><button type="button" class="dd-add" data-mnew="">${SVG_PLUS}<span>Новый препарат</span></button>`;
+      }
+      listEl.innerHTML = h;
+    }
+    function closeMenu(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    function openMenu(){
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      searchEl.value = '';
+      renderList();
+      setTimeout(() => { if(searchEl) searchEl.focus(); }, 30);
+    }
+    renderSel();
+
+    btn.addEventListener('click', () => { if(menu.hidden) openMenu(); else closeMenu(); });
+    searchEl.addEventListener('input', renderList);
+    listEl.addEventListener('click', e => {
+      const pick = e.target.closest('[data-mpick]');
+      if(pick){ prepId = pick.dataset.mpick; closeMenu(); renderSel(); return; }
+      const add = e.target.closest('[data-mnew]');
+      if(add){
+        const name = (add.dataset.mnew || '').trim();
+        if(!name){ if(searchEl) searchEl.focus(); return; }
+        let p = state.preps.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if(!p){ p = { id: uid(), name, emoji: autoEmoji() }; state.preps.push(p); save(); }
+        prepId = p.id;
+        closeMenu(); renderSel();
+      }
+    });
+
+    wrap.addEventListener('click', e => {
+      if(!e.target.closest('#dayPrepField')) closeMenu();
+      const del = e.target.closest('[data-day-del]');
+      if(del){
+        const id = del.dataset.dayDel;
+        if(id === editingId) editingId = null;
+        deleteEntry(id);
+        return;
+      }
+      const ent = e.target.closest('[data-day-entry]');
+      if(ent){
+        const en = state.entries.find(x => x.id === ent.dataset.dayEntry);
+        if(en){ editingId = en.id; prepId = en.prepId; render(); }
+      }
+    });
+
+    const cancelBtn = $('#dayCancelEdit');
+    if(cancelBtn) cancelBtn.addEventListener('click', () => { editingId = null; render(); });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const p = findPrep(prepId);
+      if(!p){ renderSel(); openMenu(); showToast('Выберите препарат или добавьте новый'); return; }
+      const dateVal = $('#dayDate').value || modalDate;
+      const timeVal = $('#dayTime').value || hhmm();
+      const noteVal = $('#dayNote').value.trim();
+      const wasEditing = !!editingId;
+      if(wasEditing){
+        const en = state.entries.find(x => x.id === editingId);
+        if(en) Object.assign(en, { prepId: p.id, date: dateVal, time: timeVal, note: noteVal });
+        editingId = null;
+      } else {
+        state.entries.push({ id: uid(), prepId: p.id, date: dateVal, time: timeVal, note: noteVal, createdAt: Date.now() });
+      }
+      save();
+      modalDate = dateVal;
+      ui.selectedDate = dateVal;
+      const d = parseDate(dateVal);
+      ui.viewY = d.getFullYear();
+      ui.viewM = d.getMonth();
+      ui.filter = 'all';
+      if($('#searchInput').value) $('#searchInput').value = '';
+      renderAll();
+      showToast(wasEditing ? 'Запись обновлена' : 'Записано');
+    });
+  }
+
+  dayModalRefresh = render;
+  document.body.classList.add('modal-open');
+  $('#modalBackdrop').hidden = false;
+  render();
+}
+
+/* ---------- данные: экспорт, импорт, пример, очистка ---------- */
+function openDataModal(){
+  openModal('Данные', `
+    <p class="modal-text">Записи хранятся только в этом браузере. Экспортируйте файл, чтобы сделать резервную копию или перенести дневник на другое устройство.</p>
+    <div class="data-actions">
+      <button type="button" class="btn-lilac" data-act="export">Экспорт в файл</button>
+      <button type="button" class="btn-lilac" data-act="import">Импорт из файла</button>
+    </div>
+    <div class="data-actions">
+      <button type="button" class="ghost-btn" data-act="demo">Загрузить пример</button>
+      <button type="button" class="ghost-btn danger" data-act="clear">Очистить всё</button>
+    </div>
+    <p class="modal-note">«Загрузить пример» заменит текущие данные парой препаратов и записями за последние две недели — чтобы посмотреть, как выглядит календарь.</p>
+  `);
+}
+
+function exportJson(){
+  const payload = { app: 'tabletnitsa', version: 2, exportedAt: new Date().toISOString(), preps: state.preps, entries: state.entries };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tabletnitsa-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  closeModal();
+  showToast('Файл сохранён');
+}
+
+function importFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || !Array.isArray(data.preps) || !Array.isArray(data.entries)) throw new Error('bad');
+      if(!confirm('Заменить текущие данные данными из файла?')) return;
+      const preps = data.preps.filter(p => p && p.id != null && p.name)
+        .map(p => ({ id: String(p.id), name: String(p.name), emoji: typeof p.emoji === 'string' && p.emoji ? p.emoji : '💊' }));
+      const ids = new Set(preps.map(p => p.id));
+      const entries = data.entries
+        .filter(e => e && e.id != null && e.prepId != null && typeof e.date === 'string')
+        .map(e => ({
+          id: String(e.id), prepId: String(e.prepId), date: e.date,
+          time: typeof e.time === 'string' && e.time ? e.time : '00:00',
+          note: typeof e.note === 'string' ? e.note : '',
+          createdAt: Number(e.createdAt) || 0
+        }))
+        .filter(e => ids.has(e.prepId));
+      state.preps = preps;
+      state.entries = entries;
+      ui.filter = 'all';
+      ui.editingId = null;
+      ui.selectedDate = todayStr();
+      const n = new Date();
+      ui.viewY = n.getFullYear();
+      ui.viewM = n.getMonth();
+      ui.selectedPrepId = state.preps.length ? prepsByRecent()[0].id : null;
+      $('#searchInput').value = '';
+      save(); closeModal(); resetForm(); renderAll();
+      showToast('Данные загружены');
+    }catch(err){
+      alert('Не удалось прочитать файл: это не файл резервной копии Таблетницы.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function loadDemo(){
+  if((state.preps.length || state.entries.length) && !confirm('Заменить текущие данные примером?')) return;
+  const t = todayStr();
+  const p1 = { id: uid(), name: 'Гормональная мазь', emoji: '🧴' };
+  const p2 = { id: uid(), name: 'Витамин D3', emoji: '💊' };
+  const p3 = { id: uid(), name: 'Магний', emoji: '🌿' };
+  const entries = [];
+  const add = (prepId, offset, time, note = '') => entries.push({
+    id: uid(), prepId, date: addDays(t, -offset), time, note, createdAt: Date.now() - offset * 86400000
+  });
+  for(let i = 13; i >= 0; i--){
+    add(p1.id, i, '20:30', i === 0 ? 'нанесла на правую руку' : (i === 5 ? 'на правую руку, немного пощипывает' : ''));
+    if(i % 3 === 0) add(p1.id, i, '08:15', '');
+  }
+  for(let i = 12; i >= 0; i--){
+    if(i === 4) continue;
+    add(p2.id, i, '09:05', i === 0 ? 'после завтрака' : '');
+  }
+  [10, 8, 6, 3, 1].forEach(i => add(p3.id, i, '21:40', i === 1 ? 'спала лучше' : ''));
+  add(p2.id, 1, '09:10', 'анализ: витамин D 31 нг/мл');
+  state.preps = [p1, p2, p3];
+  state.entries = entries;
+  ui.filter = 'all';
+  ui.editingId = null;
+  ui.selectedDate = t;
+  const d = new Date();
+  ui.viewY = d.getFullYear();
+  ui.viewM = d.getMonth();
+  ui.selectedPrepId = p1.id;
+  $('#searchInput').value = '';
+  save(); closeModal(); resetForm(); renderAll();
+  showToast('Пример загружен');
+}
+
+function clearAll(){
+  if(!confirm('Удалить все препараты и записи? Это действие нельзя отменить.')) return;
+  state = defaultState();
+  ui.filter = 'all';
+  ui.editingId = null;
+  ui.selectedPrepId = null;
+  ui.selectedDate = todayStr();
+  const n = new Date();
+  ui.viewY = n.getFullYear();
+  ui.viewM = n.getMonth();
+  $('#searchInput').value = '';
+  save(); closeModal(); resetForm(); renderAll();
+  showToast('Всё очищено');
+}
+
+/* ---------- события ---------- */
+document.addEventListener('click', e => {
+  if(!e.target.closest('#prepField')) closeDropdown();
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id;
+
+  if(act === 'toggle-prep'){
+    const dd = $('#prepDropdown');
+    if(dd.hidden) openDropdown(); else closeDropdown();
+    return;
+  }
+  if(act === 'pick-prep'){
+    ui.selectedPrepId = id;
+    closeDropdown();
+    renderPrepSelect();
+    return;
+  }
+  if(act === 'edit-prep'){ openPrepModal({ id }); return; }
+  if(act === 'new-prep'){ openPrepModal({ name: el.dataset.name || '' }); return; }
+
+  if(act === 'filter'){
+    ui.filter = id || 'all';
+    renderCalendar();
+    renderEntries();
+    return;
+  }
+  if(act === 'pick-day'){
+    ui.selectedDate = el.dataset.date;
+    renderCalendar();
+    renderEntries();
+    openDayModal(ui.selectedDate);
+    return;
+  }
+  if(act === 'prev-month'){ shiftMonth(-1); return; }
+  if(act === 'next-month'){ shiftMonth(1); return; }
+  if(act === 'go-today'){
+    const n = new Date();
+    ui.viewY = n.getFullYear();
+    ui.viewM = n.getMonth();
+    ui.selectedDate = todayStr();
+    renderCalendar();
+    renderEntries();
+    return;
+  }
+  if(act === 'add-for-day'){
+    openDayModal(ui.selectedDate);
+    return;
+  }
+  if(act === 'edit-entry'){
+    const en = state.entries.find(x => x.id === id);
+    if(!en) return;
+    ui.selectedDate = en.date;
+    renderCalendar();
+    renderEntries();
+    openDayModal(en.date, en.id);
+    return;
+  }
+  if(act === 'del-entry'){ deleteEntry(id); return; }
+
+  if(act === 'open-data'){ openDataModal(); return; }
+  if(act === 'export'){ exportJson(); return; }
+  if(act === 'import'){ $('#importFile').click(); return; }
+  if(act === 'demo'){ loadDemo(); return; }
+  if(act === 'clear'){ clearAll(); return; }
+});
+
+document.addEventListener('change', e => {
+  if(e.target && e.target.id === 'importFile' && e.target.files && e.target.files[0]){
+    importFile(e.target.files[0]);
+    e.target.value = '';
+  }
+});
+
+document.addEventListener('input', e => {
+  if(e.target && e.target.id === 'prepSearch'){ renderPrepList(); return; }
+  if(e.target && e.target.id === 'searchInput'){ renderEntries(); return; }
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(!$('#modalBackdrop').hidden) closeModal();
+    else closeDropdown();
+    return;
+  }
+  if(e.key === 'Enter' || e.key === ' '){
+    const t = e.target;
+    if(t && t.classList && t.classList.contains('entry-row')){
+      e.preventDefault();
+      const en = state.entries.find(x => x.id === t.dataset.id);
+      if(en){
+        ui.selectedDate = en.date;
+        renderCalendar();
+        renderEntries();
+        openDayModal(en.date, en.id);
+      }
+      return;
+    }
+    if(t && t.classList && t.classList.contains('day-entry')){
+      e.preventDefault();
+      t.click();
+    }
+  }
+});
+
+$('#entryForm').addEventListener('submit', handleSave);
+$('#cancelEditBtn').addEventListener('click', cancelEdit);
+$('#modalClose').addEventListener('click', closeModal);
+$('#modalBackdrop').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal(); });
+window.addEventListener('scroll', () => {
+  $('#topbar').classList.toggle('scrolled', window.scrollY > 4);
+}, { passive: true });
+
+/* ---------- запуск ---------- */
+function renderAll(){
+  renderPrepSelect();
+  renderPrepList();
+  renderCalendar();
+  renderEntries();
+  updateEditUI();
+  if(typeof dayModalRefresh === 'function') dayModalRefresh();
+}
+
+function init(){
+  const n = new Date();
+  ui.viewY = n.getFullYear();
+  ui.viewM = n.getMonth();
+  ui.selectedDate = todayStr();
+  $('#fDate').value = todayStr();
+  $('#fTime').value = hhmm();
+  if(state.preps.length) ui.selectedPrepId = prepsByRecent()[0].id;
+  renderAll();
+}
+
+init();
+</script>
+<script>
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
+</body>
+</html>
