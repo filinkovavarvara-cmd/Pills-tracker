@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="cap"><rect x="-150" y="-75" width="300" height="150" rx="75"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#421d24"/>
+  <g transform="translate(256 256) rotate(-45)">
+    <g clip-path="url(#cap)">
+      <rect x="-150" y="-75" width="150" height="150" fill="#d4c7ff"/>
+    </g>
+    <rect x="-150" y="-75" width="300" height="150" rx="75" fill="none" stroke="#f2f0eb" stroke-width="22"/>
+    <line x1="46" y1="0" x2="92" y2="0" stroke="#f2f0eb" stroke-width="20" stroke-linecap="round"/>
+  </g>
+</svg>
